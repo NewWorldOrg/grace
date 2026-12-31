@@ -1,6 +1,7 @@
 'use client'
 
 import { useState } from 'react'
+import { toast } from 'sonner'
 import { useRouter } from 'next/navigation'
 import Link from 'next/link'
 import { Card, CardContent, CardHeader, CardTitle } from 'components/ui/card'
@@ -49,10 +50,13 @@ export default function MedicationHistoryDetailPage({
       history.id,
     )
     setDeleting(false)
-    if (success) {
-      router.replace('/medication/history')
-      router.refresh()
+    if (!success) {
+      toast.error('服薬履歴を削除できませんでした。もう一度お試しください。')
+      return
     }
+    toast.success('服薬履歴を削除しました')
+    router.replace('/medication/history')
+    router.refresh()
   }
 
   return (

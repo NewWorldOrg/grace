@@ -1,6 +1,7 @@
 'use client'
 
 import { useState, useCallback } from 'react'
+import { toast } from 'sonner'
 import {
   Dialog,
   DialogContent,
@@ -60,6 +61,7 @@ export default function CreateDrugModal({
     setSubmitting(false)
 
     if (success) {
+      toast.success(`${drugName.trim()}を登録しました`)
       reset()
       onCreated()
     } else {

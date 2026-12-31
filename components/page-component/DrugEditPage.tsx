@@ -1,6 +1,7 @@
 'use client'
 
 import { useRef, useState } from 'react'
+import { toast } from 'sonner'
 import { useRouter } from 'next/navigation'
 import { Card, CardContent, CardHeader, CardTitle } from 'components/ui/card'
 import { Button } from 'components/ui/button'
@@ -36,6 +37,7 @@ export default function DrugEditPage({ drug }: DrugEditPageProps) {
     })
     setSubmitting(false)
     if (success) {
+      toast.success(`${name}を保存しました`)
       router.replace(`/medication/drugs/${drug.id}`)
       router.refresh()
     }
