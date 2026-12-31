@@ -30,14 +30,19 @@ export default function DrugEditPage({ drug }: DrugEditPageProps) {
 
   const handleSubmit = async () => {
     setSubmitting(true)
-    const success = await drugRepository.updateDrug(apiClient, drug.id, {
-      drugName: name,
-      url,
-      note: noteJsonRef.current,
-    })
+    const success = await drugRepository
+      .updateDrug(apiClient, drug.id, {
+        drugName: name,
+        url,
+        note: noteJsonRef.current,
+      })
+      .catch(() => false)
     setSubmitting(false)
+    if (!success) {
+      toast.error('薬を保存できませんでした。もう一度お試しください。')
+    }
     if (success) {
-      toast.success(`${name}を保存しました`)
+      toast.success('薬を保存しました')
       router.replace(`/medication/drugs/${drug.id}`)
       router.refresh()
     }
