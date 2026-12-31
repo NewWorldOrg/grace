@@ -184,7 +184,13 @@ function PeriodSelect({
   onChange: (v: string) => void
 }) {
   return (
-    <Select value={value} onValueChange={onChange}>
+    <Select
+      items={PERIOD_OPTIONS}
+      value={value}
+      onValueChange={(next) => {
+        if (next !== null) onChange(next)
+      }}
+    >
       <SelectTrigger className="w-28">
         <SelectValue />
       </SelectTrigger>
@@ -336,7 +342,9 @@ const recentHistoryColumns: DataTableColumnDef<RecentHistoryItem>[] = [
   {
     id: 'takenAt',
     header: '服薬日時',
-    cell: ({ row }) => row.original.takenAt,
+    cell: ({ row }) => (
+      <span className="whitespace-normal">{row.original.takenAt}</span>
+    ),
   },
 ]
 
@@ -433,7 +441,13 @@ export default function DashboardPage({
         </CardHeader>
         <CardContent>
           <Tabs value={activeTab} onValueChange={setActiveTab}>
-            <TabsList>
+            <TabsList
+              className="scroll-fade-x max-w-full justify-start overflow-x-auto"
+              onClick={(e) => {
+                const tab = (e.target as HTMLElement).closest('[role="tab"]')
+                tab?.scrollIntoView({ block: 'nearest', inline: 'nearest' })
+              }}
+            >
               <TabsTrigger value="daily-count">日別回数</TabsTrigger>
               <TabsTrigger value="daily-by-drug">日別回数(薬別)</TabsTrigger>
               <TabsTrigger value="weekly-by-drug">週別回数(薬別)</TabsTrigger>

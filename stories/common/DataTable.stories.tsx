@@ -31,7 +31,7 @@ const linkColumns: DataTableColumnDef<Row>[] = [
           href={row.original.url}
           target="_blank"
           rel="noopener noreferrer"
-          className="inline-flex items-center gap-1 text-primary hover:underline"
+          className="inline-flex items-center gap-1 text-link hover:underline"
           onClick={(e) => e.stopPropagation()}
         >
           詳細

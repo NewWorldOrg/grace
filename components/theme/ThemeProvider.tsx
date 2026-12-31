@@ -2,45 +2,33 @@
 
 import {
   createContext,
-  useCallback,
   useContext,
   useEffect,
+  useMemo,
   useState,
   type ReactNode,
 } from 'react'
+import { writeCookie } from '@/lib/cookie'
+import { THEME_COOKIE, type ThemeMode, type ThemePreference } from '@/lib/theme'
 
-type ThemeMode = 'light' | 'dark'
-export type ThemePreference = ThemeMode | 'system'
+export type { ThemePreference } from '@/lib/theme'
 
 interface ThemeContextValue {
-  /** 実際に適用されているテーマ（`system` 時は matchMedia の解決結果） */
   mode: ThemeMode
-  /** ユーザーの選択（`light` / `dark` / `system`） */
   preference: ThemePreference
-  /** 選択を変更する（Cookie に永続化） */
   setPreference: (pref: ThemePreference) => void
 }
 
 const ThemeContext = createContext<ThemeContextValue | undefined>(undefined)
+const DARK_QUERY = '(prefers-color-scheme: dark)'
 
-const COOKIE_KEY = 'grace-theme-mode'
-
-function writeCookie(value: ThemePreference) {
-  document.cookie = `${COOKIE_KEY}=${value};path=/;max-age=31536000;SameSite=Lax`
+function applyMode(mode: ThemeMode) {
+  document.documentElement.classList.toggle('dark', mode === 'dark')
 }
 
-function applyClass(mode: ThemeMode) {
-  if (mode === 'dark') {
-    document.documentElement.classList.add('dark')
-  } else {
-    document.documentElement.classList.remove('dark')
-  }
-}
-
-function resolveSystemMode(): ThemeMode {
-  return window.matchMedia('(prefers-color-scheme: dark)').matches
-    ? 'dark'
-    : 'light'
+function resolveMode(preference: ThemePreference): ThemeMode {
+  if (preference !== 'system') return preference
+  return window.matchMedia(DARK_QUERY).matches ? 'dark' : 'light'
 }
 
 export function ThemeProvider({
@@ -52,48 +40,39 @@ export function ThemeProvider({
 }) {
   const [preference, setPreferenceState] =
     useState<ThemePreference>(initialPreference)
-  const [mode, setMode] = useState<ThemeMode>(() =>
+  const [mode, setMode] = useState<ThemeMode>(
     initialPreference === 'dark' ? 'dark' : 'light',
   )
 
-  // useEffect の例外: ブラウザ API (window.matchMedia) の購読とクリーンアップ
   useEffect(() => {
     if (preference !== 'system') return
-
-    const mediaQuery = window.matchMedia('(prefers-color-scheme: dark)')
-    const apply = (matches: boolean) => {
-      const next: ThemeMode = matches ? 'dark' : 'light'
+    const mediaQuery = window.matchMedia(DARK_QUERY)
+    const sync = () => {
+      const next = resolveMode('system')
       setMode(next)
-      applyClass(next)
+      applyMode(next)
     }
-
-    apply(mediaQuery.matches)
-
-    const listener = (e: MediaQueryListEvent) => apply(e.matches)
-    mediaQuery.addEventListener('change', listener)
-    return () => mediaQuery.removeEventListener('change', listener)
+    sync()
+    mediaQuery.addEventListener('change', sync)
+    return () => mediaQuery.removeEventListener('change', sync)
   }, [preference])
 
-  const setPreference = useCallback((next: ThemePreference) => {
-    setPreferenceState(next)
-    writeCookie(next)
-
-    if (next === 'system') {
-      // effect でも反映されるが、選択直後の描画を速くするためここでも適用する
-      const resolved = resolveSystemMode()
-      setMode(resolved)
-      applyClass(resolved)
-    } else {
-      setMode(next)
-      applyClass(next)
-    }
-  }, [])
-
-  return (
-    <ThemeContext.Provider value={{ mode, preference, setPreference }}>
-      {children}
-    </ThemeContext.Provider>
+  const value = useMemo<ThemeContextValue>(
+    () => ({
+      mode,
+      preference,
+      setPreference: (next) => {
+        writeCookie(THEME_COOKIE, next)
+        const nextMode = resolveMode(next)
+        setPreferenceState(next)
+        setMode(nextMode)
+        applyMode(nextMode)
+      },
+    }),
+    [mode, preference],
   )
+
+  return <ThemeContext value={value}>{children}</ThemeContext>
 }
 
 export function useTheme(): ThemeContextValue {

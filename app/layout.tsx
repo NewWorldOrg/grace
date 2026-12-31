@@ -3,6 +3,9 @@ import { headers } from 'next/headers'
 import './globals.css'
 import { ThemeProvider } from 'components/theme/ThemeProvider'
 import { NO_FLASH_THEME_SCRIPT } from 'components/theme/noFlashThemeScript'
+import { fontVariables } from '@/lib/fonts'
+import { COLOR_THEME } from '@/lib/color-theme'
+import { cn } from '@/lib/utils'
 
 export const metadata: Metadata = {
   title: 'Grace',
@@ -24,7 +27,8 @@ export default async function RootLayout({
   return (
     <html
       lang="ja"
-      className={explicitMode === 'dark' ? 'dark' : undefined}
+      data-color-theme={COLOR_THEME}
+      className={cn(explicitMode === 'dark' && 'dark', fontVariables)}
       suppressHydrationWarning
     >
       <body suppressHydrationWarning>

@@ -33,6 +33,7 @@ export default function DisplaySettings({
         <div className="flex items-center gap-3">
           <Label htmlFor="theme-preference">テーマ</Label>
           <Select
+            items={THEME_OPTIONS}
             value={preference}
             onValueChange={(value) =>
               onChangePreference(value as ThemePreference)

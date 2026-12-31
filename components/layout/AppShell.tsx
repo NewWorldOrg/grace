@@ -1,6 +1,6 @@
 'use client'
 
-import { useState, useCallback, useSyncExternalStore, Fragment } from 'react'
+import { useState, useCallback, Fragment } from 'react'
 import { usePathname, useRouter } from 'next/navigation'
 import Link from 'next/link'
 import {
@@ -12,7 +12,11 @@ import {
 } from 'components/ui/breadcrumb'
 import { Button } from 'components/ui/button'
 import { Avatar, AvatarFallback, AvatarImage } from 'components/ui/avatar'
-import { Separator } from 'components/ui/separator'
+import {
+  Collapsible,
+  CollapsibleContent,
+  CollapsibleTrigger,
+} from 'components/ui/collapsible'
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -20,6 +24,21 @@ import {
   DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from 'components/ui/dropdown-menu'
+import {
+  Sidebar,
+  SidebarContent,
+  SidebarGroup,
+  SidebarGroupContent,
+  SidebarGroupLabel,
+  SidebarHeader,
+  SidebarInset,
+  SidebarMenu,
+  SidebarMenuButton,
+  SidebarMenuItem,
+  SidebarProvider,
+  SidebarSeparator,
+  useSidebar,
+} from 'components/ui/sidebar'
 import {
   Menu,
   PanelLeftClose,
@@ -35,34 +54,6 @@ import {
   ClipboardList,
 } from 'lucide-react'
 import { ThemeToggle } from 'components/theme/ThemeToggle'
-import { cn } from '@/lib/utils'
-
-const SIDEBAR_WIDTH = 280
-const MOBILE_BREAKPOINT = 768
-
-const mobileQuery = `(max-width: ${MOBILE_BREAKPOINT}px)`
-
-function subscribeToMobile(callback: () => void) {
-  const mq = window.matchMedia(mobileQuery)
-  mq.addEventListener('change', callback)
-  return () => mq.removeEventListener('change', callback)
-}
-
-function getIsMobileSnapshot() {
-  return window.matchMedia(mobileQuery).matches
-}
-
-function getIsMobileServerSnapshot() {
-  return false
-}
-
-function useIsMobile() {
-  return useSyncExternalStore(
-    subscribeToMobile,
-    getIsMobileSnapshot,
-    getIsMobileServerSnapshot,
-  )
-}
 
 interface NavItem {
   text: string
@@ -92,10 +83,6 @@ const NAV_EXTRA: NavItem[] = [
   { text: '設定', href: '/settings', icon: Settings },
 ]
 
-const ALL_NAV_ITEMS = [...NAV_GROUPS.flatMap((g) => g.items), ...NAV_EXTRA]
-
-const SIDEBAR_COLLAPSED_WIDTH = 56
-
 interface AppShellProps {
   children: React.ReactNode
   title?: string
@@ -107,6 +94,207 @@ interface AppShellProps {
   initialSidebarOpen?: boolean
 }
 
+function SidebarTop() {
+  const { state, isMobile, setOpen, setOpenMobile } = useSidebar()
+
+  if (isMobile) {
+    return (
+      <SidebarHeader className="h-12 shrink-0 flex-row items-center justify-between px-4">
+        <span className="text-lg font-bold">Grace</span>
+        <Button
+          variant="ghost"
+          size="icon-sm"
+          aria-label="メニューを閉じる"
+          onClick={() => setOpenMobile(false)}
+        >
+          <X className="size-4" />
+        </Button>
+      </SidebarHeader>
+    )
+  }
+
+  if (state === 'collapsed') {
+    return (
+      <SidebarHeader className="h-12 shrink-0 items-center justify-center">
+        <Button
+          variant="ghost"
+          size="icon-sm"
+          aria-label="サイドバーを開く"
+          onClick={() => setOpen(true)}
+        >
+          <PanelLeftOpen className="size-4" />
+        </Button>
+      </SidebarHeader>
+    )
+  }
+
+  return (
+    <SidebarHeader className="h-12 shrink-0 flex-row items-center justify-between px-4">
+      <Link href="/dashboard" className="text-lg font-bold hover:opacity-80">
+        Grace
+      </Link>
+      <Button
+        variant="ghost"
+        size="icon-sm"
+        aria-label="サイドバーを閉じる"
+        onClick={() => setOpen(false)}
+      >
+        <PanelLeftClose className="size-4" />
+      </Button>
+    </SidebarHeader>
+  )
+}
+
+function NavMenu({
+  items,
+  activeHref,
+  onNavigate,
+}: {
+  items: NavItem[]
+  activeHref: string
+  onNavigate: (href: string) => void
+}) {
+  return (
+    <SidebarMenu>
+      {items.map((item) => (
+        <SidebarMenuItem key={item.href}>
+          <SidebarMenuButton
+            isActive={activeHref === item.href}
+            tooltip={item.text}
+            onClick={() => onNavigate(item.href)}
+          >
+            <item.icon />
+            <span>{item.text}</span>
+          </SidebarMenuButton>
+        </SidebarMenuItem>
+      ))}
+    </SidebarMenu>
+  )
+}
+
+function AppSidebar({ activeHref }: { activeHref: string }) {
+  const router = useRouter()
+  const { state, setOpenMobile } = useSidebar()
+  const [groupOpen, setGroupOpen] = useState(true)
+
+  const handleNavClick = useCallback(
+    (href: string) => {
+      router.push(href)
+      setOpenMobile(false)
+    },
+    [router, setOpenMobile],
+  )
+
+  return (
+    <Sidebar
+      collapsible="icon"
+      labels={{ title: 'Grace', description: 'メニュー' }}
+    >
+      <SidebarTop />
+      <SidebarContent>
+        {NAV_GROUPS.map((group) => (
+          <Collapsible
+            key={group.href}
+            open={groupOpen || state === 'collapsed'}
+            onOpenChange={setGroupOpen}
+          >
+            <SidebarGroup>
+              <SidebarGroupLabel
+                className="cursor-pointer gap-2"
+                render={<CollapsibleTrigger />}
+              >
+                {groupOpen ? (
+                  <ChevronDown className="size-4" />
+                ) : (
+                  <ChevronRight className="size-4" />
+                )}
+                {group.text}
+              </SidebarGroupLabel>
+              <CollapsibleContent>
+                <SidebarGroupContent>
+                  <NavMenu
+                    items={group.items}
+                    activeHref={activeHref}
+                    onNavigate={handleNavClick}
+                  />
+                </SidebarGroupContent>
+              </CollapsibleContent>
+            </SidebarGroup>
+          </Collapsible>
+        ))}
+        <SidebarSeparator />
+        <SidebarGroup>
+          <NavMenu
+            items={NAV_EXTRA}
+            activeHref={activeHref}
+            onNavigate={handleNavClick}
+          />
+        </SidebarGroup>
+      </SidebarContent>
+    </Sidebar>
+  )
+}
+
+function MobileMenuButton() {
+  const { isMobile, setOpenMobile } = useSidebar()
+  if (!isMobile) return null
+
+  return (
+    <Button
+      variant="ghost"
+      size="icon-sm"
+      aria-label="メニューを開く"
+      className="mr-2"
+      onClick={() => setOpenMobile(true)}
+    >
+      <Menu className="size-4" />
+    </Button>
+  )
+}
+
+function UserMenu({ user }: { user: NonNullable<AppShellProps['user']> }) {
+  const router = useRouter()
+
+  return (
+    <DropdownMenu>
+      <DropdownMenuTrigger
+        render={
+          <Button variant="ghost" className="flex items-center gap-2 px-2" />
+        }
+      >
+        <Avatar className="size-7">
+          {user.iconUrl ? (
+            <AvatarImage src={user.iconUrl} alt={user.name} />
+          ) : null}
+          <AvatarFallback>
+            <User className="size-3.5" />
+          </AvatarFallback>
+        </Avatar>
+        <span className="text-sm hidden sm:inline">{user.name}</span>
+      </DropdownMenuTrigger>
+      <DropdownMenuContent align="end">
+        <DropdownMenuItem
+          className="cursor-pointer"
+          onClick={() => router.push('/settings')}
+        >
+          <Settings className="mr-2 size-4" />
+          設定
+        </DropdownMenuItem>
+        <DropdownMenuSeparator />
+        <DropdownMenuItem
+          className="cursor-pointer"
+          onClick={() => {
+            window.location.href = '/logout'
+          }}
+        >
+          <LogOut className="mr-2 size-4" />
+          ログアウト
+        </DropdownMenuItem>
+      </DropdownMenuContent>
+    </DropdownMenu>
+  )
+}
+
 export default function AppShell({
   children,
   title,
@@ -115,11 +303,7 @@ export default function AppShell({
   initialSidebarOpen = true,
 }: AppShellProps) {
   const pathname = usePathname()
-  const router = useRouter()
-  const isMobile = useIsMobile()
   const [sidebarOpen, setSidebarOpenState] = useState(initialSidebarOpen)
-  const [mobileMenuOpen, setMobileMenuOpen] = useState(false)
-  const [groupOpen, setGroupOpen] = useState(true)
 
   const setSidebarOpen = useCallback((open: boolean) => {
     setSidebarOpenState(open)
@@ -132,228 +316,24 @@ export default function AppShell({
       ? '/medication/history'
       : pathname
 
-  const handleNavClick = useCallback(
-    (href: string) => {
-      router.push(href)
-      setMobileMenuOpen(false)
-    },
-    [router],
-  )
-
-  const sideNavContent = (
-    <nav className="flex flex-col gap-1 py-2">
-      {NAV_GROUPS.map((group) => (
-        <div key={group.href}>
-          <button
-            type="button"
-            className="flex w-full cursor-pointer items-center gap-2 rounded-md px-3 py-2 text-sm font-semibold hover:bg-accent"
-            onClick={() => setGroupOpen((prev) => !prev)}
-          >
-            {groupOpen ? (
-              <ChevronDown className="size-4" />
-            ) : (
-              <ChevronRight className="size-4" />
-            )}
-            {group.text}
-          </button>
-          {groupOpen && (
-            <div className="ml-2 flex flex-col gap-0.5">
-              {group.items.map((item) => (
-                <button
-                  type="button"
-                  key={item.href}
-                  className={cn(
-                    'flex cursor-pointer items-center gap-2 rounded-md px-3 py-1.5 text-left text-sm transition-colors hover:bg-accent',
-                    activeHref === item.href &&
-                      'bg-accent font-medium text-accent-foreground',
-                  )}
-                  onClick={() => handleNavClick(item.href)}
-                >
-                  <item.icon className="size-4 shrink-0" />
-                  {item.text}
-                </button>
-              ))}
-            </div>
-          )}
-        </div>
-      ))}
-      <Separator className="my-1" />
-      {NAV_EXTRA.map((item) => (
-        <button
-          type="button"
-          key={item.href}
-          className={cn(
-            'flex cursor-pointer items-center gap-2 rounded-md px-3 py-1.5 text-left text-sm transition-colors hover:bg-accent',
-            activeHref === item.href &&
-              'bg-accent font-medium text-accent-foreground',
-          )}
-          onClick={() => handleNavClick(item.href)}
-        >
-          <item.icon className="size-4 shrink-0" />
-          {item.text}
-        </button>
-      ))}
-    </nav>
-  )
-
   return (
-    <div className="flex h-screen">
-      {/* Desktop sidebar — expanded or collapsed icon rail */}
-      <aside
-        className={cn(
-          'hidden md:flex flex-col shrink-0 border-r bg-[var(--sidebar-background)] text-[var(--sidebar-foreground)] overflow-hidden',
-          'transition-[width] duration-200',
-        )}
-        style={{ width: sidebarOpen ? SIDEBAR_WIDTH : SIDEBAR_COLLAPSED_WIDTH }}
-      >
-        {sidebarOpen ? (
-          <>
-            <div className="flex h-12 shrink-0 items-center justify-between px-4">
-              <Link
-                href="/dashboard"
-                className="text-lg font-bold hover:opacity-80"
-              >
-                Grace
-              </Link>
-              <Button
-                variant="ghost"
-                size="icon-sm"
-                aria-label="サイドバーを閉じる"
-                onClick={() => setSidebarOpen(false)}
-              >
-                <PanelLeftClose className="size-4" />
-              </Button>
-            </div>
-            <div className="flex-1 overflow-y-auto px-2">{sideNavContent}</div>
-          </>
-        ) : (
-          <>
-            <div className="flex h-12 shrink-0 items-center justify-center">
-              <Button
-                variant="ghost"
-                size="icon-sm"
-                aria-label="サイドバーを開く"
-                onClick={() => setSidebarOpen(true)}
-              >
-                <PanelLeftOpen className="size-4" />
-              </Button>
-            </div>
-            <nav className="flex flex-1 flex-col items-center gap-1 py-2">
-              {ALL_NAV_ITEMS.map((item) => (
-                <button
-                  type="button"
-                  key={item.href}
-                  title={item.text}
-                  className={cn(
-                    'flex size-9 cursor-pointer items-center justify-center rounded-md transition-colors hover:bg-accent',
-                    activeHref === item.href &&
-                      'bg-accent text-accent-foreground',
-                  )}
-                  onClick={() => handleNavClick(item.href)}
-                >
-                  <item.icon className="size-4" />
-                </button>
-              ))}
-            </nav>
-          </>
-        )}
-      </aside>
-
-      {/* Mobile overlay sidebar */}
-      {mobileMenuOpen && (
-        <>
-          <div
-            className="fixed inset-0 z-[1000] bg-black/30"
-            onClick={() => setMobileMenuOpen(false)}
-          />
-          <aside
-            className="fixed top-0 left-0 z-[1001] flex h-screen flex-col border-r bg-[var(--sidebar-background)] text-[var(--sidebar-foreground)] animate-in slide-in-from-left duration-150"
-            style={{
-              width: '85vw',
-              maxWidth: SIDEBAR_WIDTH,
-              boxShadow: '0 0 16px rgba(0, 0, 0, 0.15)',
-            }}
-          >
-            <div className="flex h-12 shrink-0 items-center justify-between px-4">
-              <span className="text-lg font-bold">Grace</span>
-              <Button
-                variant="ghost"
-                size="icon-sm"
-                aria-label="メニューを閉じる"
-                onClick={() => setMobileMenuOpen(false)}
-              >
-                <X className="size-4" />
-              </Button>
-            </div>
-            <div className="flex-1 overflow-y-auto px-2">{sideNavContent}</div>
-          </aside>
-        </>
-      )}
-
-      {/* Main area */}
-      <div className="flex flex-1 flex-col min-w-0">
-        {/* Top bar */}
+    <SidebarProvider
+      open={sidebarOpen}
+      onOpenChange={setSidebarOpen}
+      className="h-dvh min-h-0"
+    >
+      <AppSidebar activeHref={activeHref} />
+      <SidebarInset className="min-w-0 overflow-hidden">
         <header className="flex items-center border-b bg-background px-4 h-12 shrink-0">
-          {isMobile && (
-            <Button
-              variant="ghost"
-              size="icon-sm"
-              aria-label="メニューを開く"
-              className="mr-2"
-              onClick={() => setMobileMenuOpen(true)}
-            >
-              <Menu className="size-4" />
-            </Button>
-          )}
+          <MobileMenuButton />
           <h1 className="text-base font-semibold">{title ?? 'Grace'}</h1>
           <div className="flex-1" />
           <div className="flex items-center gap-1">
             <ThemeToggle />
-            {user && (
-              <DropdownMenu>
-                <DropdownMenuTrigger asChild>
-                  <Button
-                    variant="ghost"
-                    className="flex items-center gap-2 px-2"
-                  >
-                    <Avatar className="size-7">
-                      {user.iconUrl ? (
-                        <AvatarImage src={user.iconUrl} alt={user.name} />
-                      ) : null}
-                      <AvatarFallback>
-                        <User className="size-3.5" />
-                      </AvatarFallback>
-                    </Avatar>
-                    <span className="text-sm hidden sm:inline">
-                      {user.name}
-                    </span>
-                  </Button>
-                </DropdownMenuTrigger>
-                <DropdownMenuContent align="end">
-                  <DropdownMenuItem
-                    className="cursor-pointer"
-                    onClick={() => router.push('/settings')}
-                  >
-                    <Settings className="mr-2 size-4" />
-                    設定
-                  </DropdownMenuItem>
-                  <DropdownMenuSeparator />
-                  <DropdownMenuItem
-                    className="cursor-pointer"
-                    onClick={() => {
-                      window.location.href = '/logout'
-                    }}
-                  >
-                    <LogOut className="mr-2 size-4" />
-                    ログアウト
-                  </DropdownMenuItem>
-                </DropdownMenuContent>
-              </DropdownMenu>
-            )}
+            {user && <UserMenu user={user} />}
           </div>
         </header>
 
-        {/* Breadcrumbs */}
         {breadcrumbs && breadcrumbs.length > 0 && (
           <div className="border-b px-4 py-2">
             <Breadcrumb>
@@ -362,8 +342,8 @@ export default function AppShell({
                   <Fragment key={crumb.href}>
                     {i > 0 && <BreadcrumbSeparator />}
                     <BreadcrumbItem>
-                      <BreadcrumbLink asChild>
-                        <Link href={crumb.href}>{crumb.text}</Link>
+                      <BreadcrumbLink render={<Link href={crumb.href} />}>
+                        {crumb.text}
                       </BreadcrumbLink>
                     </BreadcrumbItem>
                   </Fragment>
@@ -373,9 +353,8 @@ export default function AppShell({
           </div>
         )}
 
-        {/* Content */}
-        <main className="flex-1 overflow-y-auto p-6">{children}</main>
-      </div>
-    </div>
+        <div className="flex-1 overflow-y-auto p-6">{children}</div>
+      </SidebarInset>
+    </SidebarProvider>
   )
 }

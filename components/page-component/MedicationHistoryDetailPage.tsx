@@ -17,7 +17,7 @@ import {
   AlertDialogTrigger,
 } from 'components/ui/alert-dialog'
 import { ExternalLink, Trash2 } from 'lucide-react'
-import NoteRenderer from 'components/common/NoteRenderer'
+import { NoteRenderer } from 'components/common/ClientOnlyNote'
 import { useApiClient } from 'client/apiClient'
 import { medicationRepository } from 'repository/medicationRepository'
 import dayjs from 'dayjs'
@@ -60,22 +60,27 @@ export default function MedicationHistoryDetailPage({
       <div className="flex items-center justify-end">
         <div className="flex items-center gap-2">
           <AlertDialog>
-            <AlertDialogTrigger asChild>
-              <Button variant="outline" disabled={deleting}>
-                <Trash2 className="size-4" />
-                削除
-              </Button>
+            <AlertDialogTrigger
+              render={<Button variant="outline" disabled={deleting} />}
+            >
+              <Trash2 className="size-4" />
+              削除
             </AlertDialogTrigger>
             <AlertDialogContent>
               <AlertDialogHeader>
                 <AlertDialogTitle>服薬履歴を削除しますか？</AlertDialogTitle>
                 <AlertDialogDescription>
-                  この操作は取り消せません。この服薬履歴が完全に削除されます。
+                  <span className="inline-block">
+                    この操作は取り消せません。
+                  </span>
+                  <span className="inline-block">
+                    この服薬履歴が完全に削除されます。
+                  </span>
                 </AlertDialogDescription>
               </AlertDialogHeader>
               <AlertDialogFooter>
                 <AlertDialogCancel>キャンセル</AlertDialogCancel>
-                <AlertDialogAction onClick={handleDelete}>
+                <AlertDialogAction variant="destructive" onClick={handleDelete}>
                   削除する
                 </AlertDialogAction>
               </AlertDialogFooter>
@@ -103,7 +108,7 @@ export default function MedicationHistoryDetailPage({
               <dd className="text-sm mt-1">
                 <Link
                   href={`/medication/drugs/${history.drugId}`}
-                  className="text-primary hover:underline"
+                  className="text-link hover:underline"
                 >
                   {history.drugName || '-'}
                 </Link>
@@ -127,7 +132,7 @@ export default function MedicationHistoryDetailPage({
                     href={history.drugUrl}
                     target="_blank"
                     rel="noopener noreferrer"
-                    className="inline-flex items-center gap-1 text-primary hover:underline break-all"
+                    className="inline-flex items-center gap-1 text-link hover:underline break-all"
                   >
                     {history.drugUrl}
                     <ExternalLink className="size-3 shrink-0" />

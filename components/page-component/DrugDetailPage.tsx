@@ -4,7 +4,7 @@ import { useRouter } from 'next/navigation'
 import { Card, CardContent, CardHeader, CardTitle } from 'components/ui/card'
 import { Button } from 'components/ui/button'
 import { ExternalLink } from 'lucide-react'
-import NoteRenderer from 'components/common/NoteRenderer'
+import { NoteRenderer } from 'components/common/ClientOnlyNote'
 
 interface DrugDetailPageProps {
   drug: {
@@ -47,7 +47,7 @@ export default function DrugDetailPage({ drug }: DrugDetailPageProps) {
                     href={drug.url}
                     target="_blank"
                     rel="noopener noreferrer"
-                    className="inline-flex items-center gap-1 text-primary hover:underline break-all"
+                    className="inline-flex items-center gap-1 text-link hover:underline break-all"
                   >
                     {drug.url}
                     <ExternalLink className="size-3 shrink-0" />

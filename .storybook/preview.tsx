@@ -1,6 +1,8 @@
 import React, { useEffect } from 'react'
 import type { Preview } from '@storybook/react'
 import '../app/globals.css'
+import { fontVariables } from '../lib/fonts'
+import { COLOR_THEME } from '../lib/color-theme'
 import {
   ThemeProvider,
   type ThemePreference,
@@ -20,7 +22,9 @@ function WithTheme({
   children: React.ReactNode
 }) {
   useEffect(() => {
+    document.documentElement.dataset.colorTheme = COLOR_THEME
     document.documentElement.classList.toggle('dark', theme === 'dark')
+    document.documentElement.classList.add(...fontVariables.split(' '))
   }, [theme])
 
   // key でツールバー切替時に remount し、Provider の state を初期化し直す
