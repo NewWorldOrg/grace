@@ -34,7 +34,9 @@ const columns: DataTableColumnDef<MedicationRecord>[] = [
   {
     id: 'takenAt',
     header: '服薬日時',
-    cell: ({ row }) => row.original.takenAt,
+    cell: ({ row }) => (
+      <span className="whitespace-normal">{row.original.takenAt}</span>
+    ),
   },
 ]
 
