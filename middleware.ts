@@ -14,7 +14,9 @@ export async function middleware(request: NextRequest) {
   // テーマ設定 Cookie を x-theme-mode ヘッダーとして転送し、layout が SSR 時点で
   // 初期テーマを確定できるようにする。未設定・不明値は `system`（クライアントで
   // prefers-color-scheme を解決）。
-  const themeCookie = request.cookies.get(THEME_COOKIE)?.value
+  const themeCookie =
+    request.cookies.get(THEME_COOKIE)?.value ??
+    request.cookies.get('grace-theme-mode')?.value
   const themeMode =
     themeCookie === 'dark' ||
     themeCookie === 'light' ||
