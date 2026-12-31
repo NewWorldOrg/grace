@@ -125,7 +125,15 @@ export default function DataTable<TData extends RowData>({
             SKELETON_ROWS.map((index) => (
               <TableRow key={index}>
                 {table.getAllLeafColumns().map((column) => (
-                  <TableCell key={column.id} className="relative h-10">
+                  <TableCell
+                    key={column.id}
+                    className="relative h-10"
+                    style={
+                      column.columnDef.meta?.minWidthPx
+                        ? { minWidth: `${column.columnDef.meta.minWidthPx}px` }
+                        : undefined
+                    }
+                  >
                     <CellSkeleton />
                   </TableCell>
                 ))}
