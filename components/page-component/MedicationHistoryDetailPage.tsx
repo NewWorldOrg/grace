@@ -70,12 +70,17 @@ export default function MedicationHistoryDetailPage({
               <AlertDialogHeader>
                 <AlertDialogTitle>服薬履歴を削除しますか？</AlertDialogTitle>
                 <AlertDialogDescription>
-                  この操作は取り消せません。この服薬履歴が完全に削除されます。
+                  <span className="inline-block">
+                    この操作は取り消せません。
+                  </span>
+                  <span className="inline-block">
+                    この服薬履歴が完全に削除されます。
+                  </span>
                 </AlertDialogDescription>
               </AlertDialogHeader>
               <AlertDialogFooter>
                 <AlertDialogCancel>キャンセル</AlertDialogCancel>
-                <AlertDialogAction onClick={handleDelete}>
+                <AlertDialogAction variant="destructive" onClick={handleDelete}>
                   削除する
                 </AlertDialogAction>
               </AlertDialogFooter>
