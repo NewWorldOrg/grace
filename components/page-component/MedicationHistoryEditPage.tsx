@@ -8,7 +8,7 @@ import { Input } from 'components/ui/input'
 import { Label } from 'components/ui/label'
 import { useApiClient } from 'client/apiClient'
 import { medicationRepository } from 'repository/medicationRepository'
-import NoteEditor from 'components/common/NoteEditor'
+import { NoteEditor } from 'components/common/ClientOnlyNote'
 import dayjs from 'dayjs'
 
 interface MedicationHistoryEditPageProps {

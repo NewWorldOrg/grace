@@ -4,7 +4,7 @@ import { useRouter } from 'next/navigation'
 import { Card, CardContent, CardHeader, CardTitle } from 'components/ui/card'
 import { Button } from 'components/ui/button'
 import { ExternalLink } from 'lucide-react'
-import NoteRenderer from 'components/common/NoteRenderer'
+import { NoteRenderer } from 'components/common/ClientOnlyNote'
 
 interface DrugDetailPageProps {
   drug: {

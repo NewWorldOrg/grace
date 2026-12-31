@@ -17,7 +17,7 @@ import {
   AlertDialogTrigger,
 } from 'components/ui/alert-dialog'
 import { ExternalLink, Trash2 } from 'lucide-react'
-import NoteRenderer from 'components/common/NoteRenderer'
+import { NoteRenderer } from 'components/common/ClientOnlyNote'
 import { useApiClient } from 'client/apiClient'
 import { medicationRepository } from 'repository/medicationRepository'
 import dayjs from 'dayjs'
