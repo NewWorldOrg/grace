@@ -60,11 +60,11 @@ export default function MedicationHistoryDetailPage({
       <div className="flex items-center justify-end">
         <div className="flex items-center gap-2">
           <AlertDialog>
-            <AlertDialogTrigger asChild>
-              <Button variant="outline" disabled={deleting}>
-                <Trash2 className="size-4" />
-                削除
-              </Button>
+            <AlertDialogTrigger
+              render={<Button variant="outline" disabled={deleting} />}
+            >
+              <Trash2 className="size-4" />
+              削除
             </AlertDialogTrigger>
             <AlertDialogContent>
               <AlertDialogHeader>
@@ -103,7 +103,7 @@ export default function MedicationHistoryDetailPage({
               <dd className="text-sm mt-1">
                 <Link
                   href={`/medication/drugs/${history.drugId}`}
-                  className="text-primary hover:underline"
+                  className="text-link hover:underline"
                 >
                   {history.drugName || '-'}
                 </Link>
@@ -127,7 +127,7 @@ export default function MedicationHistoryDetailPage({
                     href={history.drugUrl}
                     target="_blank"
                     rel="noopener noreferrer"
-                    className="inline-flex items-center gap-1 text-primary hover:underline break-all"
+                    className="inline-flex items-center gap-1 text-link hover:underline break-all"
                   >
                     {history.drugUrl}
                     <ExternalLink className="size-3 shrink-0" />

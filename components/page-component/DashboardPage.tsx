@@ -184,7 +184,13 @@ function PeriodSelect({
   onChange: (v: string) => void
 }) {
   return (
-    <Select value={value} onValueChange={onChange}>
+    <Select
+      items={PERIOD_OPTIONS}
+      value={value}
+      onValueChange={(next) => {
+        if (next !== null) onChange(next)
+      }}
+    >
       <SelectTrigger className="w-28">
         <SelectValue />
       </SelectTrigger>

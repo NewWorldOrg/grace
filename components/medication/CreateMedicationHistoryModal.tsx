@@ -15,10 +15,10 @@ import { Popover, PopoverContent, PopoverTrigger } from 'components/ui/popover'
 import {
   Command,
   CommandEmpty,
-  CommandGroup,
   CommandInput,
   CommandItem,
   CommandList,
+  type CommandEntry,
 } from 'components/ui/command'
 import { Check, ChevronsUpDown, X, Plus } from 'lucide-react'
 import { cn } from 'lib/utils'
@@ -231,48 +231,52 @@ function DrugCombobox({
 }) {
   const [open, setOpen] = useState(false)
   const selectedDrug = drugs.find((d) => d.id === value)
+  const items: CommandEntry[] = drugs.map((drug) => ({
+    value: drug.id,
+    label: drug.name,
+  }))
 
   return (
     <Popover open={open} onOpenChange={setOpen}>
-      <PopoverTrigger asChild>
-        <Button
-          variant="outline"
-          role="combobox"
-          aria-expanded={open}
-          className="w-full justify-between font-normal"
-        >
-          {selectedDrug ? selectedDrug.name : '薬を選択'}
-          <ChevronsUpDown className="ml-2 size-4 shrink-0 opacity-50" />
-        </Button>
+      <PopoverTrigger
+        render={
+          <Button
+            variant="outline"
+            role="combobox"
+            aria-expanded={open}
+            className="w-full justify-between font-normal"
+          />
+        }
+      >
+        {selectedDrug ? selectedDrug.name : '薬を選択'}
+        <ChevronsUpDown className="ml-2 size-4 shrink-0 opacity-50" />
       </PopoverTrigger>
       <PopoverContent
-        className="w-[--radix-popover-trigger-width] p-0"
+        className="w-(--anchor-width) p-0"
         onWheel={(e) => e.stopPropagation()}
       >
-        <Command>
-          <CommandInput placeholder="薬名で検索" />
+        <Command items={items}>
+          <CommandInput aria-label="薬名で検索" placeholder="薬名で検索" />
+          <CommandEmpty>見つかりませんでした</CommandEmpty>
           <CommandList className="max-h-60 overscroll-contain">
-            <CommandEmpty>見つかりませんでした</CommandEmpty>
-            <CommandGroup>
-              {drugs.map((drug) => (
-                <CommandItem
-                  key={drug.id}
-                  value={drug.name}
-                  onSelect={() => {
-                    onChange(drug.id)
-                    setOpen(false)
-                  }}
-                >
-                  <Check
-                    className={cn(
-                      'mr-2 size-4',
-                      value === drug.id ? 'opacity-100' : 'opacity-0',
-                    )}
-                  />
-                  {drug.name}
-                </CommandItem>
-              ))}
-            </CommandGroup>
+            {(entry: CommandEntry) => (
+              <CommandItem
+                key={entry.value}
+                value={entry}
+                onSelect={() => {
+                  onChange(entry.value)
+                  setOpen(false)
+                }}
+              >
+                <Check
+                  className={cn(
+                    'mr-2 size-4',
+                    value === entry.value ? 'opacity-100' : 'opacity-0',
+                  )}
+                />
+                {entry.label}
+              </CommandItem>
+            )}
           </CommandList>
         </Command>
       </PopoverContent>

@@ -25,15 +25,19 @@ export default function LoginRequired({ returnTo }: { returnTo?: string }) {
               </CardDescription>
             </CardHeader>
             <CardContent>
-              <Button asChild className="w-full">
-                <a
-                  href={
-                    returnTo ? loginPathWithReturnToURL(returnTo) : loginPath
-                  }
-                >
-                  <LogIn className="size-4" />
-                  ログイン
-                </a>
+              <Button
+                className="w-full"
+                nativeButton={false}
+                render={
+                  <a
+                    href={
+                      returnTo ? loginPathWithReturnToURL(returnTo) : loginPath
+                    }
+                  />
+                }
+              >
+                <LogIn className="size-4" />
+                ログイン
               </Button>
             </CardContent>
           </Card>

@@ -5,6 +5,7 @@ import { Button } from 'components/ui/button'
 import {
   DropdownMenu,
   DropdownMenuContent,
+  DropdownMenuGroup,
   DropdownMenuItem,
   DropdownMenuLabel,
   DropdownMenuSeparator,
@@ -46,29 +47,32 @@ export function ThemeToggle({
 
   return (
     <DropdownMenu>
-      <DropdownMenuTrigger asChild>
-        <Button
-          variant={variant}
-          size={size}
-          aria-label="テーマ切替"
-          className={className}
-        >
-          <TriggerIcon className="size-4" />
-          <span className="sr-only">
-            現在のテーマ: {MODE_LABELS[preference]}（表示は {MODE_LABELS[mode]}
-            ）
-          </span>
-        </Button>
+      <DropdownMenuTrigger
+        render={
+          <Button
+            variant={variant}
+            size={size}
+            aria-label="テーマ切替"
+            className={className}
+          />
+        }
+      >
+        <TriggerIcon className="size-4" />
+        <span className="sr-only">
+          現在のテーマ: {MODE_LABELS[preference]}（表示は {MODE_LABELS[mode]}）
+        </span>
       </DropdownMenuTrigger>
       <DropdownMenuContent align="end" className="w-40">
-        <DropdownMenuLabel>テーマ</DropdownMenuLabel>
+        <DropdownMenuGroup>
+          <DropdownMenuLabel>テーマ</DropdownMenuLabel>
+        </DropdownMenuGroup>
         <DropdownMenuSeparator />
         {OPTIONS.map(({ value, label, Icon }) => {
           const selected = preference === value
           return (
             <DropdownMenuItem
               key={value}
-              onSelect={() => setPreference(value)}
+              onClick={() => setPreference(value)}
               className="flex items-center justify-between"
             >
               <span className="flex items-center gap-2">

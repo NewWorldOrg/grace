@@ -83,7 +83,8 @@ export default function DataTable<TData extends RowData>({
                 <TableHead
                   key={header.id}
                   className={cn(
-                    isSticky && 'sticky left-0 z-30 bg-table-header',
+                    'sticky top-0 bg-table-header',
+                    isSticky ? 'left-0 z-30' : 'z-20',
                   )}
                   style={
                     minWidthPx ? { minWidth: `${minWidthPx}px` } : undefined

@@ -81,6 +81,7 @@ export default function PaginatedTable<T extends RowData>({
         <div className="text-sm text-muted-foreground">全 {total} 件</div>
         <div className="flex items-center gap-2">
           <Select
+            items={PAGE_SIZE_OPTIONS}
             value={String(perPage)}
             onValueChange={(v) => onPageSizeChange(Number(v))}
           >
@@ -88,7 +89,7 @@ export default function PaginatedTable<T extends RowData>({
               <SelectValue />
             </SelectTrigger>
             {/* footer 下端の Select なので上方向に開く */}
-            <SelectContent position="popper" side="top" align="end">
+            <SelectContent side="top" align="end" alignItemWithTrigger={false}>
               {PAGE_SIZE_OPTIONS.map((o) => (
                 <SelectItem key={o.value} value={o.value}>
                   {o.label}

@@ -47,7 +47,7 @@ export default function DrugDetailPage({ drug }: DrugDetailPageProps) {
                     href={drug.url}
                     target="_blank"
                     rel="noopener noreferrer"
-                    className="inline-flex items-center gap-1 text-primary hover:underline break-all"
+                    className="inline-flex items-center gap-1 text-link hover:underline break-all"
                   >
                     {drug.url}
                     <ExternalLink className="size-3 shrink-0" />
