@@ -33,8 +33,7 @@ interface PaginatedTableProps<T extends RowData> {
   items: T[]
   trackBy?: keyof T | ((item: T) => string)
   loading?: boolean
-  loadingText?: string
-  emptyText?: ReactNode
+  empty?: ReactNode
   currentPage: number
   lastPage: number
   perPage: number
@@ -50,8 +49,7 @@ export default function PaginatedTable<T extends RowData>({
   items,
   trackBy,
   loading,
-  loadingText,
-  emptyText,
+  empty,
   currentPage,
   lastPage,
   perPage,
@@ -71,8 +69,7 @@ export default function PaginatedTable<T extends RowData>({
           data={items}
           trackBy={trackBy}
           loading={loading}
-          loadingText={loadingText}
-          emptyText={emptyText}
+          empty={empty}
           onRowClick={onRowClick}
           scrollAreaClassName="h-full overflow-auto"
         />

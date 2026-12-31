@@ -28,6 +28,7 @@ import {
   XAxis,
   YAxis,
 } from 'recharts'
+import TableEmpty from 'components/common/TableEmpty'
 
 interface MedicationHistory {
   id: number
@@ -367,7 +368,7 @@ function RecentHistoryTable({ histories }: { histories: MedicationHistory[] }) {
           columns={recentHistoryColumns}
           data={recentItems}
           trackBy="id"
-          emptyText="服薬履歴はありません"
+          empty={<TableEmpty title="服薬履歴はありません" />}
           onRowClick={(item) => router.push(`/medication/history/${item.id}`)}
           scrollAreaClassName="max-h-[500px] overflow-auto"
         />
