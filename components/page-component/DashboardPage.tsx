@@ -439,7 +439,13 @@ export default function DashboardPage({
         </CardHeader>
         <CardContent>
           <Tabs value={activeTab} onValueChange={setActiveTab}>
-            <TabsList>
+            <TabsList
+              className="scroll-fade-x max-w-full justify-start overflow-x-auto"
+              onClick={(e) => {
+                const tab = (e.target as HTMLElement).closest('[role="tab"]')
+                tab?.scrollIntoView({ block: 'nearest', inline: 'nearest' })
+              }}
+            >
               <TabsTrigger value="daily-count">日別回数</TabsTrigger>
               <TabsTrigger value="daily-by-drug">日別回数(薬別)</TabsTrigger>
               <TabsTrigger value="weekly-by-drug">週別回数(薬別)</TabsTrigger>
