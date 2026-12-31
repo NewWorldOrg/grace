@@ -145,7 +145,7 @@ export default function CreateMedicationHistoryModal({
 
   return (
     <Dialog open={visible} onOpenChange={(open) => !open && handleDismiss()}>
-      <DialogContent className="max-w-2xl">
+      <DialogContent className="max-w-2xl sm:max-w-2xl">
         <DialogHeader>
           <DialogTitle>服薬を記録</DialogTitle>
         </DialogHeader>

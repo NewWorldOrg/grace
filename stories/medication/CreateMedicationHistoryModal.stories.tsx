@@ -23,6 +23,7 @@ const sampleDrugs = [
   { id: '3', name: 'アムロジピン' },
   { id: '4', name: 'メトホルミン' },
   { id: '5', name: 'アトルバスタチン' },
+  { id: '6', name: 'ロスバスタチンカルシウム' },
 ]
 
 export const Default: Story = {
