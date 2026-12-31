@@ -21,11 +21,14 @@ export default function SettingsPage({ userName }: SettingsPageProps) {
   const [unlinking, setUnlinking] = useState(false)
 
   useEffect(() => {
-    userRepository.getCurrentUser(apiClient).then((user) => {
-      if (user) {
-        setDiscordUserId(user.discordUserId)
-      }
-    })
+    userRepository
+      .getCurrentUser(apiClient)
+      .then((user) => {
+        if (user) {
+          setDiscordUserId(user.discordUserId)
+        }
+      })
+      .catch(() => undefined)
   }, [apiClient])
 
   const handleDiscordLink = useCallback(() => {
