@@ -6,7 +6,7 @@
 
 - **フレームワーク**: Next.js (App Router)
 - **言語**: TypeScript
-- **UI**: shadcn/ui (Radix UI) + Tailwind CSS
+- **UI**: shadcn/ui (Base UI、スタイルは base-rhea。部品と決まりは next-base の registry から取り込む) + Tailwind CSS
 - **APIクライアント**: openapi-fetch
 - **コンポーネント開発**: Storybook
 - **パッケージマネージャ**: Yarn

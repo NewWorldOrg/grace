@@ -148,42 +148,42 @@ function SidebarTop() {
 function NavMenu({
   items,
   activeHref,
-  onNavigate,
 }: {
   items: NavItem[]
   activeHref: string
-  onNavigate: (href: string) => void
 }) {
+  const { setOpenMobile } = useSidebar()
+
   return (
     <SidebarMenu>
-      {items.map((item) => (
-        <SidebarMenuItem key={item.href}>
-          <SidebarMenuButton
-            isActive={activeHref === item.href}
-            tooltip={item.text}
-            onClick={() => onNavigate(item.href)}
-          >
-            <item.icon />
-            <span>{item.text}</span>
-          </SidebarMenuButton>
-        </SidebarMenuItem>
-      ))}
+      {items.map((item) => {
+        const active = activeHref === item.href
+        return (
+          <SidebarMenuItem key={item.href}>
+            <SidebarMenuButton
+              isActive={active}
+              tooltip={item.text}
+              render={
+                <Link
+                  href={item.href}
+                  aria-current={active ? 'page' : undefined}
+                  onClick={() => setOpenMobile(false)}
+                />
+              }
+            >
+              <item.icon />
+              <span>{item.text}</span>
+            </SidebarMenuButton>
+          </SidebarMenuItem>
+        )
+      })}
     </SidebarMenu>
   )
 }
 
 function AppSidebar({ activeHref }: { activeHref: string }) {
-  const router = useRouter()
-  const { state, setOpenMobile } = useSidebar()
+  const { state } = useSidebar()
   const [groupOpen, setGroupOpen] = useState(true)
-
-  const handleNavClick = useCallback(
-    (href: string) => {
-      router.push(href)
-      setOpenMobile(false)
-    },
-    [router, setOpenMobile],
-  )
 
   return (
     <Sidebar
@@ -212,11 +212,7 @@ function AppSidebar({ activeHref }: { activeHref: string }) {
               </SidebarGroupLabel>
               <CollapsibleContent>
                 <SidebarGroupContent>
-                  <NavMenu
-                    items={group.items}
-                    activeHref={activeHref}
-                    onNavigate={handleNavClick}
-                  />
+                  <NavMenu items={group.items} activeHref={activeHref} />
                 </SidebarGroupContent>
               </CollapsibleContent>
             </SidebarGroup>
@@ -224,11 +220,7 @@ function AppSidebar({ activeHref }: { activeHref: string }) {
         ))}
         <SidebarSeparator />
         <SidebarGroup>
-          <NavMenu
-            items={NAV_EXTRA}
-            activeHref={activeHref}
-            onNavigate={handleNavClick}
-          />
+          <NavMenu items={NAV_EXTRA} activeHref={activeHref} />
         </SidebarGroup>
       </SidebarContent>
     </Sidebar>
@@ -329,7 +321,15 @@ export default function AppShell({
           <h1 className="text-base font-semibold">{title ?? 'Grace'}</h1>
           <div className="flex-1" />
           <div className="flex items-center gap-1">
-            <ThemeToggle />
+            <ThemeToggle
+              labels={{
+                trigger: 'テーマ切替',
+                menu: 'テーマ',
+                light: 'ライト',
+                dark: 'ダーク',
+                system: 'システム',
+              }}
+            />
             {user && <UserMenu user={user} />}
           </div>
         </header>

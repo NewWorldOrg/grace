@@ -8,10 +8,11 @@
 |---|---|
 | フレームワーク | Next.js 16 (App Router, Turbopack) |
 | 言語 | TypeScript (strict mode) |
-| UIライブラリ | shadcn/ui (Radix UI) |
+| UIライブラリ | shadcn/ui (Base UI、スタイルは base-rhea。部品と決まりは next-base の registry から取り込む) |
 | スタイリング | Tailwind CSS v4 |
 | アイコン | lucide-react |
 | APIクライアント | openapi-fetch (OpenAPI specから型自動生成) |
+| フォーム | react-hook-form + zod + `@hookform/resolvers` |
 | コンポーネント開発 | Storybook 10 |
 | パッケージマネージャ | Yarn |
 | タスクランナー | Task (Taskfile.yml, Docker内で実行) |
@@ -54,7 +55,10 @@ components/
   page-component/            # ページレベルのクライアントコンポーネント
 
 lib/
-  utils.ts                   # cn() ユーティリティ (clsx + tailwind-merge)
+  utils.ts                   # cn() (cn パッケージの再輸出)
+  forms.ts                   # フォームの zod スキーマとエラーのまとめの補助
+  format.ts                  # 日付・数・時刻の書き方 (next-base から取り込み)
+  dateTime.ts                # 日時の書き方 (format.ts を使う)
 
 client/
   apiClient.ts               # クライアントサイド API クライアント (useApiClient hook)
@@ -130,15 +134,15 @@ export const userRepository = {
 
 ### テーマ (ダークモード)
 
-- **Middleware**: Cookie (`grace-theme-mode`) を読み取り、`x-theme-mode` ヘッダーに設定
+- **Middleware**: Cookie (名前は `lib/theme.ts`) を読み取り、`x-theme-mode` ヘッダーに設定
 - **Layout**: `headers()` でテーマ取得、`<html>` に `dark` クラスを SSR 時点で設定
 - **ThemeProvider**: `initialMode` props で初期化、`document.documentElement` の `dark` クラスをトグル、Cookie に永続化
-- **CSS カスタムプロパティ**: `globals.css` の `:root` / `.dark` セレクタで shadcn カラーパレット定義
+- **CSS カスタムプロパティ**: 色の値は `app/foundations.css` と `app/color-themes.css` にだけ置く (`globals.css` は読み込むだけ)
 - **useEffect 禁止**: 初期値の遅延同期は厳禁。SSR で初期値を確定させること
 
 ### AppShell レイアウトシフト対策
 
-サイドバーの開閉状態は Cookie (`grace-sidebar-open`) で永続化される。Middleware が Cookie を読み取り `x-sidebar-open` リクエストヘッダーに設定し、Server Component が `getInitialSidebarOpen()` で読み取って `AppShell` に `initialSidebarOpen` prop として渡す。これにより SSR 時点で正しい初期値が確定し、hydration 不一致によるレイアウトシフトを防止する (ThemeProvider と同一パターン)。
+サイドバーの開閉状態は Cookie (名前は `lib/sidebar.ts`) で永続化される。Middleware が Cookie を読み取り `x-sidebar-open` リクエストヘッダーに設定し、Server Component が `getInitialSidebarOpen()` で読み取って `AppShell` に `initialSidebarOpen` prop として渡す。これにより SSR 時点で正しい初期値が確定し、hydration 不一致によるレイアウトシフトを防止する (ThemeProvider と同一パターン)。
 
 ## コンポーネント設計
 
@@ -158,9 +162,9 @@ export const userRepository = {
 ### shadcn/ui + Tailwind CSS
 
 - UIプリミティブは shadcn/ui (`components/ui/`) を使用
-- shadcn CLI: `docker compose exec grace npx shadcn@latest add <component>`
+- 部品は next-base の registry から取り込む: `docker compose exec grace npx shadcn add @next-base/<item> --overwrite`
+- Base UI の部品は `asChild` ではなく `render` で組み合わせる
 - `components.json` で CLI のパスエイリアス設定 (`@/` ベース)
-- `lib/utils.ts` に `cn()` ユーティリティ (clsx + tailwind-merge)
 - アイコンは `lucide-react` を使用
 
 #### レイアウトパターン
@@ -173,10 +177,12 @@ export const userRepository = {
 #### フォーム
 
 - **`<form>` タグで囲む必須**
-- shadcn `Input` + `Label` + エラー表示は `<p className="text-sm text-destructive">`
+- react-hook-form の `Controller` の中に `Field` + `FieldLabel` + `FieldError` を置く。スキーマは `lib/forms.ts`
+- 検査は送信のときだけ (`noValidate`、`required` を付けない)。エラーはフォームの上の `ErrorSummary` と欄の下の `FieldError` の両方に出す
+- 保存できなかったときは `toast.error`、できたときは `toast.success`
 - 最初のフィールドに `autoFocus`
-- バリデーション失敗時は最初のエラーフィールドにフォーカス
-- 任意フィールドに `<span className="text-muted-foreground">- optional</span>`
+- バリデーション失敗時は `ErrorSummary` にフォーカスが移る
+- 任意フィールドのラベルに「(任意)」を付ける
 
 #### ボタン
 
@@ -198,6 +204,7 @@ export const userRepository = {
 - `columnDefinitions` API: `{ id, header, cell: (item) => ReactNode }`
 - `PaginatedTable`: DataTable + ページネーション + ページサイズ選択
 - 空値はハイフン (-)
+- 日付・日時・数は `lib/format.ts`・`lib/dateTime.ts` を通して書く
 - `trackBy` でアイテムID指定
 
 #### 色・アクセシビリティ

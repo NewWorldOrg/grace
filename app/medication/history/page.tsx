@@ -1,3 +1,4 @@
+import { formatDateTime } from 'lib/dateTime'
 import { cookies } from 'next/headers'
 import { getCookieString } from 'libs/next/headers'
 import { createServerApiClient } from 'client/serverApiClient'
@@ -37,7 +38,7 @@ export default async function PageMedicationHistory({
     id: String(h.id),
     name: h.drugName ?? '',
     amount: h.amount,
-    takenAt: (h.medicationDate ?? '').replace('T', ' ').substring(0, 16),
+    takenAt: h.medicationDate ? formatDateTime(h.medicationDate) : '',
     hasNote: !!h.note,
   }))
 

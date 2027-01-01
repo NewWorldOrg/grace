@@ -1,5 +1,7 @@
 'use client'
 
+import { formatDateTime, formatMonthDay } from 'lib/dateTime'
+import { formatNumber } from 'lib/format'
 import { useMemo, useState } from 'react'
 import { useRouter } from 'next/navigation'
 import { Card, CardContent, CardHeader, CardTitle } from 'components/ui/card'
@@ -76,7 +78,7 @@ function buildDailyCount(histories: MedicationHistory[]) {
   }
   return [...map.entries()]
     .sort(([a], [b]) => a.localeCompare(b))
-    .map(([date, count]) => ({ date: date.substring(5), count }))
+    .map(([date, count]) => ({ date: formatMonthDay(date), count }))
 }
 
 // --- 日別服薬回数 (薬別) ---
@@ -93,7 +95,7 @@ function buildDailyCountByDrug(histories: MedicationHistory[]) {
   return {
     data: [...map.entries()]
       .sort(([a], [b]) => a.localeCompare(b))
-      .map(([date, counts]) => ({ date: date.substring(5), ...counts })),
+      .map(([date, counts]) => ({ date: formatMonthDay(date), ...counts })),
     drugs,
   }
 }
@@ -338,7 +340,7 @@ const recentHistoryColumns: DataTableColumnDef<RecentHistoryItem>[] = [
   {
     id: 'amount',
     header: '服薬量(mg)',
-    cell: ({ row }) => `${row.original.amount}mg`,
+    cell: ({ row }) => `${formatNumber(row.original.amount, 'ja')}mg`,
   },
   {
     id: 'takenAt',
@@ -355,7 +357,7 @@ function RecentHistoryTable({ histories }: { histories: MedicationHistory[] }) {
     id: String(h.id),
     name: h.drugName,
     amount: h.amount,
-    takenAt: h.medicationDate.replace('T', ' ').substring(0, 16),
+    takenAt: formatDateTime(h.medicationDate),
   }))
 
   return (
@@ -377,17 +379,18 @@ function RecentHistoryTable({ histories }: { histories: MedicationHistory[] }) {
   )
 }
 
+const pad = (value: number) => String(value).padStart(2, '0')
+
 const MOCK_HISTORIES: MedicationHistory[] = Array.from(
   { length: 30 },
   (_, i) => {
-    const date = new Date(2026, 2, 23)
-    date.setDate(date.getDate() - Math.floor(i / 2))
-    date.setHours(7 + (i % 3), (i * 13) % 60)
+    const day = pad(23 - Math.floor(i / 2))
+    const time = `${pad(7 + (i % 3))}:${pad((i * 13) % 60)}`
     return {
       id: i + 1,
       drugName: ['レボチロキシン', 'ロキソプロフェン', 'アムロジピン'][i % 3],
       amount: [50, 60, 5][i % 3],
-      medicationDate: date.toISOString(),
+      medicationDate: `2026-03-${day}T${time}:00+09:00`,
     }
   },
 )
