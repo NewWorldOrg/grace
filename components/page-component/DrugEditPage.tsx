@@ -44,12 +44,10 @@ export default function DrugEditPage({ drug }: DrugEditPageProps) {
   const { errors, submitCount, isSubmitting } = form.formState
 
   const save = async (values: DrugValues) => {
-    const success = await drugRepository
-      .updateDrug(apiClient, drug.id, {
-        ...values,
-        note: noteJsonRef.current,
-      })
-      .catch(() => false)
+    const success = await drugRepository.updateDrug(apiClient, drug.id, {
+      ...values,
+      note: noteJsonRef.current,
+    })
     if (!success) {
       toast.error('薬を保存できませんでした', {
         description: 'もう一度お試しください。',
