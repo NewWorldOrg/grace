@@ -50,7 +50,9 @@ export default function MedicationHistoryDetailPage({
       .catch(() => false)
     setDeleting(false)
     if (!success) {
-      toast.error('服薬履歴を削除できませんでした。もう一度お試しください。')
+      toast.error('服薬履歴を削除できませんでした', {
+        description: 'もう一度お試しください。',
+      })
       return
     }
     toast.success('服薬履歴を削除しました')

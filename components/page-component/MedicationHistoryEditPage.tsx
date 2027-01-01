@@ -45,7 +45,9 @@ export default function MedicationHistoryEditPage({
       .catch(() => false)
     setSubmitting(false)
     if (!success) {
-      toast.error('服薬履歴を保存できませんでした。もう一度お試しください。')
+      toast.error('服薬履歴を保存できませんでした', {
+        description: 'もう一度お試しください。',
+      })
     }
     if (success) {
       toast.success('服薬履歴を保存しました')
