@@ -1,5 +1,6 @@
 'use client'
 
+import { formatNumber } from 'lib/format'
 import { useRouter } from 'next/navigation'
 import { FileText } from 'lucide-react'
 import { type DataTableColumnDef } from 'components/common/DataTable'
@@ -30,7 +31,7 @@ const columns: DataTableColumnDef<MedicationRecord>[] = [
   {
     id: 'amount',
     header: '服薬量(mg)',
-    cell: ({ row }) => `${row.original.amount}mg`,
+    cell: ({ row }) => `${formatNumber(row.original.amount, 'ja')}mg`,
   },
   {
     id: 'takenAt',

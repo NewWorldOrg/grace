@@ -21,7 +21,8 @@ import { ExternalLink, Trash2 } from 'lucide-react'
 import { NoteRenderer } from 'components/common/ClientOnlyNote'
 import { useApiClient } from 'client/apiClient'
 import { medicationRepository } from 'repository/medicationRepository'
-import dayjs from 'dayjs'
+import { formatDateTime } from 'lib/dateTime'
+import { formatNumber } from 'lib/format'
 
 interface MedicationHistoryDetailPageProps {
   history: {
@@ -121,12 +122,14 @@ export default function MedicationHistoryDetailPage({
             </div>
             <div>
               <dt className="text-sm text-muted-foreground">服薬量</dt>
-              <dd className="text-sm mt-1">{history.amount}mg</dd>
+              <dd className="text-sm mt-1">
+                {formatNumber(history.amount, 'ja')}mg
+              </dd>
             </div>
             <div>
               <dt className="text-sm text-muted-foreground">服薬日時</dt>
               <dd className="text-sm mt-1">
-                {dayjs(history.medicationDate).format('YYYY-MM-DD HH:mm')}
+                {formatDateTime(history.medicationDate)}
               </dd>
             </div>
             <div className="min-w-0">
@@ -150,7 +153,7 @@ export default function MedicationHistoryDetailPage({
             <div>
               <dt className="text-sm text-muted-foreground">更新日時</dt>
               <dd className="text-sm mt-1">
-                {dayjs(history.updatedAt).format('YYYY-MM-DD HH:mm')}
+                {formatDateTime(history.updatedAt)}
               </dd>
             </div>
           </dl>
