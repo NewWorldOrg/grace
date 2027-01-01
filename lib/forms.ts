@@ -5,10 +5,15 @@ export const ERROR_SUMMARY_TITLE = '問題があります'
 
 export const STEPPER_LABELS = { decrement: '減らす', increment: '増やす' }
 
+function isWebUrl(value: string) {
+  if (!URL.canParse(value)) return false
+  return ['http:', 'https:'].includes(new URL(value).protocol)
+}
+
 const url = z
   .string()
   .trim()
-  .refine((value) => value === '' || URL.canParse(value), {
+  .refine((value) => value === '' || isWebUrl(value), {
     message: 'URLはhttps://example.comの形で入力してください',
   })
 

@@ -45,7 +45,7 @@ export default function MedicationHistoryEditPage({
   const form = useForm<HistoryValues>({
     resolver: zodResolver(historySchema),
     defaultValues: {
-      medicationDate: dayjs(history.medicationDate).format('YYYY-MM-DDTHH:mm'),
+      medicationDate: history.medicationDate.slice(0, 16),
       amount: history.amount,
     },
     shouldFocusError: false,
@@ -112,6 +112,7 @@ export default function MedicationHistoryEditPage({
                       fieldState.invalid && `${IDS.medicationDate}-error`,
                     )}
                     type="datetime-local"
+                    autoFocus
                   />
                   <FieldError
                     id={`${IDS.medicationDate}-error`}
