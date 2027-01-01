@@ -1,6 +1,7 @@
 'use client'
 
-import { useState, useCallback } from 'react'
+import { zodResolver } from '@hookform/resolvers/zod'
+import { Controller, useFieldArray, useForm } from 'react-hook-form'
 import { toast } from 'sonner'
 import {
   Dialog,
@@ -10,34 +11,33 @@ import {
   DialogTitle,
 } from 'components/ui/dialog'
 import { Button } from 'components/ui/button'
-import { Input } from 'components/ui/input'
-import { Label } from 'components/ui/label'
-import { Popover, PopoverContent, PopoverTrigger } from 'components/ui/popover'
 import {
-  Command,
-  CommandEmpty,
-  CommandInput,
-  CommandItem,
-  CommandList,
-  type CommandEntry,
-} from 'components/ui/command'
-import { Check, ChevronsUpDown, X, Plus } from 'lucide-react'
-import { cn } from 'lib/utils'
+  Combobox,
+  ComboboxContent,
+  ComboboxEmpty,
+  ComboboxInput,
+  ComboboxItem,
+  ComboboxList,
+} from 'components/ui/combobox'
+import { ErrorSummary } from 'components/ui/error-summary'
+import { Field, FieldError, FieldLabel } from 'components/ui/field'
+import { NumberField } from 'components/ui/number-field'
+import { X, Plus } from 'lucide-react'
 import { useApiClient } from 'client/apiClient'
 import { medicationRepository } from 'repository/medicationRepository'
+import {
+  ERROR_SUMMARY_TITLE,
+  RECORD_ROWS_MAX,
+  STEPPER_LABELS,
+  describedBy,
+  recordSchema,
+  summaryOf,
+  type RecordValues,
+} from 'lib/forms'
 
 interface Drug {
   id: string
   name: string
-}
-
-interface MedicationEntry {
-  drugId: string
-  amount: string
-}
-
-function emptyEntry(): MedicationEntry {
-  return { drugId: '', amount: '' }
 }
 
 interface CreateMedicationHistoryModalProps {
@@ -47,6 +47,13 @@ interface CreateMedicationHistoryModalProps {
   drugs: Drug[]
 }
 
+const EMPTY_ROW = { drugId: '', amount: null }
+
+const ROW_COLUMNS = 'gap-x-3 sm:grid-cols-[1.75rem_1fr_9rem_2rem]'
+
+const drugFieldId = (index: number) => `record-${index}-drug`
+const amountFieldId = (index: number) => `record-${index}-amount`
+
 export default function CreateMedicationHistoryModal({
   visible,
   onDismiss,
@@ -54,72 +61,23 @@ export default function CreateMedicationHistoryModal({
   drugs,
 }: CreateMedicationHistoryModalProps) {
   const apiClient = useApiClient()
-  const [entries, setEntries] = useState<MedicationEntry[]>([emptyEntry()])
-  const [submitting, setSubmitting] = useState(false)
-  const [error, setError] = useState<string | null>(null)
-
-  const updateEntry = useCallback(
-    (index: number, field: keyof MedicationEntry, value: string) => {
-      setEntries((prev) =>
-        prev.map((e, i) => (i === index ? { ...e, [field]: value } : e)),
-      )
-    },
-    [],
-  )
-
-  const addEntry = useCallback(() => {
-    setEntries((prev) => (prev.length < 10 ? [...prev, emptyEntry()] : prev))
-  }, [])
-
-  const removeEntry = useCallback((index: number) => {
-    setEntries((prev) => {
-      if (prev.length <= 1) return prev
-      return prev.filter((_, i) => i !== index)
-    })
-  }, [])
-
-  const reset = useCallback(() => {
-    setEntries([emptyEntry()])
-    setError(null)
-    setSubmitting(false)
-  }, [])
-
-  const handleDismiss = useCallback(() => {
-    reset()
-    onDismiss()
-  }, [reset, onDismiss])
-
-  const validEntries = entries.filter(
-    (e) => e.drugId !== '' && e.amount !== '' && Number(e.amount) > 0,
-  )
-
-  const hasIncompleteEntry = entries.some((e) => {
-    const hasDrug = e.drugId !== ''
-    const hasAmount = e.amount !== '' && Number(e.amount) > 0
-    const isEmpty = !hasDrug && !hasAmount
-    const isComplete = hasDrug && hasAmount
-    return !isEmpty && !isComplete
+  const form = useForm<RecordValues>({
+    resolver: zodResolver(recordSchema),
+    defaultValues: { entries: [EMPTY_ROW] },
+    shouldFocusError: false,
   })
+  const rows = useFieldArray({ control: form.control, name: 'entries' })
+  const { errors, submitCount, isSubmitting } = form.formState
+  const count = rows.fields.length
 
-  const hasEmptyEntry =
-    entries.length > 1 &&
-    entries.some(
-      (e) => e.drugId === '' && (e.amount === '' || Number(e.amount) <= 0),
-    )
+  const dismiss = () => {
+    form.reset()
+    onDismiss()
+  }
 
-  const handleSubmit = useCallback(async () => {
-    if (validEntries.length === 0) {
-      setError('薬と服薬量を入力してください')
-      return
-    }
-
-    setSubmitting(true)
-    setError(null)
-
+  const save = async (values: RecordValues) => {
     const now = new Date().toISOString()
-    let allSuccess = true
-
-    for (const entry of validEntries) {
+    for (const [index, entry] of values.entries.entries()) {
       const success = await medicationRepository.createMedicationHistory(
         apiClient,
         {
@@ -129,159 +87,205 @@ export default function CreateMedicationHistoryModal({
         },
       )
       if (!success) {
-        allSuccess = false
-        break
+        rows.remove([...Array(index).keys()])
+        toast.error('服薬を記録できませんでした', {
+          description: 'もう一度お試しください。',
+        })
+        return
       }
     }
-
-    setSubmitting(false)
-
-    if (allSuccess) {
-      toast.success('服薬を記録しました')
-      reset()
-      onCreated()
-    } else {
-      setError('登録に失敗しました。もう一度お試しください。')
-    }
-  }, [apiClient, validEntries, reset, onCreated])
+    toast.success('服薬を記録しました')
+    form.reset()
+    onCreated()
+  }
 
   return (
-    <Dialog open={visible} onOpenChange={(open) => !open && handleDismiss()}>
-      <DialogContent className="max-w-2xl sm:max-w-2xl">
-        <DialogHeader>
-          <DialogTitle>服薬を記録</DialogTitle>
-        </DialogHeader>
-        <div className="flex flex-col gap-4">
-          {error && <p className="text-sm text-destructive">{error}</p>}
-
-          {entries.map((entry, index) => (
-            <div key={index} className="flex items-end gap-3">
-              <div className="flex size-7 shrink-0 items-center justify-center text-sm font-semibold text-muted-foreground">
-                {index + 1}
-              </div>
-              <div className="flex flex-1 flex-col gap-2">
-                {index === 0 && <Label>薬</Label>}
-                <DrugCombobox
-                  drugs={drugs}
-                  value={entry.drugId}
-                  onChange={(value) => updateEntry(index, 'drugId', value)}
-                />
-              </div>
-              <div className="flex w-32 flex-col gap-2">
-                {index === 0 && <Label>服薬量(mg)</Label>}
-                <Input
-                  value={entry.amount}
-                  onChange={(e) => updateEntry(index, 'amount', e.target.value)}
-                  type="number"
-                  placeholder="mg"
-                />
-              </div>
-              <div className="shrink-0 pb-0.5">
-                <Button
-                  variant="ghost"
-                  size="icon"
-                  aria-label="この行を削除"
-                  disabled={entries.length <= 1}
-                  onClick={() => removeEntry(index)}
-                >
-                  <X className="size-4" />
-                </Button>
-              </div>
+    <Dialog open={visible} onOpenChange={(open) => !open && dismiss()}>
+      <DialogContent className="max-w-2xl sm:max-w-2xl" closeLabel="閉じる">
+        <form
+          noValidate
+          className="contents"
+          onSubmit={form.handleSubmit(save)}
+        >
+          <DialogHeader>
+            <DialogTitle>服薬を記録</DialogTitle>
+          </DialogHeader>
+          <ErrorSummary
+            key={submitCount}
+            title={ERROR_SUMMARY_TITLE}
+            errors={summaryOf(
+              rows.fields.flatMap((_, index) => [
+                {
+                  id: drugFieldId(index),
+                  message: errors.entries?.[index]?.drugId?.message,
+                },
+                {
+                  id: amountFieldId(index),
+                  message: errors.entries?.[index]?.amount?.message,
+                },
+              ]),
+            )}
+          />
+          <div className="flex flex-col gap-4">
+            <div className={`hidden ${ROW_COLUMNS} sm:grid`}>
+              <FieldLabel htmlFor={drugFieldId(0)} className="col-start-2">
+                薬
+              </FieldLabel>
+              <FieldLabel htmlFor={amountFieldId(0)}>服薬量(mg)</FieldLabel>
             </div>
-          ))}
 
-          {entries.length < 10 && (
-            <Button variant="ghost" className="self-start" onClick={addEntry}>
-              <Plus className="size-4" />
-              追加（{entries.length}/10）
+            {rows.fields.map((row, index) => {
+              const rowErrors = errors.entries?.[index]
+              return (
+                <div
+                  key={row.id}
+                  className={`grid grid-cols-[1.75rem_1fr_2rem] items-start gap-y-2 ${ROW_COLUMNS}`}
+                >
+                  <div className="col-start-1 row-start-1 flex h-5 items-center justify-center text-sm font-semibold text-muted-foreground sm:h-8">
+                    {index + 1}
+                  </div>
+                  <Controller
+                    control={form.control}
+                    name={`entries.${index}.drugId`}
+                    render={({ field, fieldState }) => (
+                      <Field
+                        data-invalid={fieldState.invalid}
+                        className="col-start-2 row-start-1 min-w-0"
+                      >
+                        <FieldLabel
+                          htmlFor={drugFieldId(index)}
+                          className="sm:hidden"
+                        >
+                          薬
+                        </FieldLabel>
+                        <Combobox
+                          items={drugs}
+                          value={
+                            drugs.find((drug) => drug.id === field.value) ??
+                            null
+                          }
+                          onValueChange={(drug: Drug | null) =>
+                            field.onChange(drug?.id ?? '')
+                          }
+                          itemToStringLabel={(drug: Drug) => drug.name}
+                          isItemEqualToValue={(a: Drug, b: Drug) =>
+                            a.id === b.id
+                          }
+                        >
+                          <ComboboxInput
+                            id={drugFieldId(index)}
+                            ref={field.ref}
+                            onBlur={field.onBlur}
+                            placeholder="薬を選択"
+                            triggerLabel="選択肢を開く"
+                            aria-label={`薬(${index + 1}行目)`}
+                            aria-invalid={fieldState.invalid || undefined}
+                            aria-describedby={describedBy(
+                              fieldState.invalid &&
+                                `${drugFieldId(index)}-error`,
+                            )}
+                          />
+                          <ComboboxContent>
+                            <ComboboxEmpty>見つかりませんでした</ComboboxEmpty>
+                            <ComboboxList aria-label="薬">
+                              {(drug: Drug) => (
+                                <ComboboxItem key={drug.id} value={drug}>
+                                  {drug.name}
+                                </ComboboxItem>
+                              )}
+                            </ComboboxList>
+                          </ComboboxContent>
+                        </Combobox>
+                      </Field>
+                    )}
+                  />
+                  <Controller
+                    control={form.control}
+                    name={`entries.${index}.amount`}
+                    render={({ field, fieldState }) => (
+                      <Field
+                        data-invalid={fieldState.invalid}
+                        className="col-start-2 row-start-2 w-36 sm:col-start-3 sm:row-start-1"
+                      >
+                        <FieldLabel
+                          htmlFor={amountFieldId(index)}
+                          className="sm:hidden"
+                        >
+                          服薬量(mg)
+                        </FieldLabel>
+                        <NumberField
+                          id={amountFieldId(index)}
+                          name={field.name}
+                          inputRef={field.ref}
+                          value={field.value}
+                          onValueChange={field.onChange}
+                          onBlur={field.onBlur}
+                          min={0}
+                          labels={STEPPER_LABELS}
+                          placeholder="mg"
+                          aria-label={`服薬量(mg)(${index + 1}行目)`}
+                          aria-invalid={fieldState.invalid}
+                          aria-describedby={describedBy(
+                            fieldState.invalid &&
+                              `${amountFieldId(index)}-error`,
+                          )}
+                        />
+                      </Field>
+                    )}
+                  />
+                  <Button
+                    type="button"
+                    variant="ghost"
+                    size="icon"
+                    className="col-start-3 row-start-1 sm:col-start-4"
+                    aria-label="この行を削除"
+                    disabled={count <= 1}
+                    onClick={() => rows.remove(index)}
+                  >
+                    <X className="size-4" />
+                  </Button>
+                  {rowErrors && (
+                    <div className="col-span-2 col-start-2 row-start-3 flex flex-col gap-1 sm:col-span-3 sm:col-start-2 sm:row-start-2">
+                      <FieldError
+                        id={`${drugFieldId(index)}-error`}
+                        errors={[rowErrors.drugId]}
+                      />
+                      <FieldError
+                        id={`${amountFieldId(index)}-error`}
+                        errors={[rowErrors.amount]}
+                      />
+                    </div>
+                  )}
+                </div>
+              )
+            })}
+
+            {count < RECORD_ROWS_MAX && (
+              <Button
+                type="button"
+                variant="ghost"
+                className="self-start"
+                onClick={() => rows.append(EMPTY_ROW)}
+              >
+                <Plus className="size-4" />
+                追加（{count}/{RECORD_ROWS_MAX}）
+              </Button>
+            )}
+          </div>
+          <DialogFooter>
+            <Button type="button" variant="ghost" onClick={dismiss}>
+              キャンセル
             </Button>
-          )}
-        </div>
-        <DialogFooter>
-          <Button variant="ghost" onClick={handleDismiss}>
-            キャンセル
-          </Button>
-          <Button
-            disabled={
-              submitting ||
-              validEntries.length === 0 ||
-              hasIncompleteEntry ||
-              hasEmptyEntry
-            }
-            onClick={handleSubmit}
-          >
-            {submitting
-              ? '記録中...'
-              : validEntries.length > 1
-                ? `${validEntries.length}件を記録`
-                : '記録する'}
-          </Button>
-        </DialogFooter>
+            <Button type="submit" disabled={isSubmitting}>
+              {isSubmitting
+                ? '記録中...'
+                : count > 1
+                  ? `${count}件を記録`
+                  : '記録する'}
+            </Button>
+          </DialogFooter>
+        </form>
       </DialogContent>
     </Dialog>
-  )
-}
-
-function DrugCombobox({
-  drugs,
-  value,
-  onChange,
-}: {
-  drugs: Drug[]
-  value: string
-  onChange: (value: string) => void
-}) {
-  const [open, setOpen] = useState(false)
-  const selectedDrug = drugs.find((d) => d.id === value)
-  const items: CommandEntry[] = drugs.map((drug) => ({
-    value: drug.id,
-    label: drug.name,
-  }))
-
-  return (
-    <Popover open={open} onOpenChange={setOpen}>
-      <PopoverTrigger
-        render={
-          <Button
-            variant="outline"
-            role="combobox"
-            aria-expanded={open}
-            className="w-full justify-between font-normal"
-          />
-        }
-      >
-        {selectedDrug ? selectedDrug.name : '薬を選択'}
-        <ChevronsUpDown className="ml-2 size-4 shrink-0 opacity-50" />
-      </PopoverTrigger>
-      <PopoverContent
-        className="w-(--anchor-width) p-0"
-        onWheel={(e) => e.stopPropagation()}
-      >
-        <Command items={items}>
-          <CommandInput aria-label="薬名で検索" placeholder="薬名で検索" />
-          <CommandEmpty>見つかりませんでした</CommandEmpty>
-          <CommandList className="max-h-60 overscroll-contain">
-            {(entry: CommandEntry) => (
-              <CommandItem
-                key={entry.value}
-                value={entry}
-                onSelect={() => {
-                  onChange(entry.value)
-                  setOpen(false)
-                }}
-              >
-                <Check
-                  className={cn(
-                    'mr-2 size-4',
-                    value === entry.value ? 'opacity-100' : 'opacity-0',
-                  )}
-                />
-                {entry.label}
-              </CommandItem>
-            )}
-          </CommandList>
-        </Command>
-      </PopoverContent>
-    </Popover>
   )
 }
