@@ -1,5 +1,6 @@
 import { read } from './read'
 import type { ClientType } from './types'
+import { write } from './write'
 
 export const drugRepository = {
   async getDrugs(apiClient: ClientType, page?: number, perPage?: number) {
@@ -16,32 +17,19 @@ export const drugRepository = {
     id: number,
     body: { drugName: string; url: string; note?: string | null },
   ) {
-    const result = await apiClient.PUT('/api/drugs/{id}', {
-      params: { path: { id } },
-      body: { drugName: body.drugName, url: body.url, note: body.note },
-    })
-    if (result.error) {
-      console.error('[drugRepository] updateDrug error:', result.error)
-      return false
-    }
-    return true
+    return write('updateDrug', () =>
+      apiClient.PUT('/api/drugs/{id}', {
+        params: { path: { id } },
+        body: { drugName: body.drugName, url: body.url, note: body.note },
+      }),
+    )
   },
 
   async createDrug(
     apiClient: ClientType,
     body: { drugName: string; url: string },
   ) {
-    try {
-      const result = await apiClient.POST('/api/drugs', { body })
-      if (result.error) {
-        console.error('[drugRepository] createDrug error:', result.error)
-        return false
-      }
-      return true
-    } catch (e) {
-      console.error('[drugRepository] createDrug exception:', e)
-      return false
-    }
+    return write('createDrug', () => apiClient.POST('/api/drugs', { body }))
   },
 
   async getDrug(apiClient: ClientType, id: number) {

@@ -53,15 +53,17 @@ export default function MedicationHistoryEditPage({
   const { errors, submitCount, isSubmitting } = form.formState
 
   const save = async (values: HistoryValues) => {
-    const success = await medicationRepository
-      .updateMedicationHistory(apiClient, history.id, {
+    const success = await medicationRepository.updateMedicationHistory(
+      apiClient,
+      history.id,
+      {
         amount: Number(values.amount),
         note: noteJsonRef.current,
         medicationDate: dayjs(values.medicationDate).format(
           'YYYY-MM-DD HH:mm:ss',
         ),
-      })
-      .catch(() => false)
+      },
+    )
     if (!success) {
       toast.error('服薬履歴を保存できませんでした', {
         description: 'もう一度お試しください。',

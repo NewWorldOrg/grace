@@ -1,5 +1,6 @@
 import { read } from './read'
 import type { ClientType } from './types'
+import { write } from './write'
 
 export const medicationRepository = {
   async getMedicationHistories(
@@ -24,61 +25,33 @@ export const medicationRepository = {
       medicationDate?: string | null
     },
   ) {
-    const result = await apiClient.PUT('/api/medication-histories/{id}', {
-      params: { path: { id } },
-      body: {
-        amount: body.amount,
-        note: body.note,
-        medicationDate: body.medicationDate,
-      },
-    })
-    if (result.error) {
-      console.error(
-        '[medicationRepository] updateMedicationHistory error:',
-        result.error,
-      )
-      return false
-    }
-    return true
+    return write('updateMedicationHistory', () =>
+      apiClient.PUT('/api/medication-histories/{id}', {
+        params: { path: { id } },
+        body: {
+          amount: body.amount,
+          note: body.note,
+          medicationDate: body.medicationDate,
+        },
+      }),
+    )
   },
 
   async createMedicationHistory(
     apiClient: ClientType,
     body: { drugId: number; amount: number; medicationDate: string },
   ) {
-    try {
-      const result = await apiClient.POST('/api/medication-histories', {
-        body,
-      })
-      if (result.error) {
-        console.error(
-          '[medicationRepository] createMedicationHistory error:',
-          result.error,
-        )
-        return false
-      }
-      return true
-    } catch (e) {
-      console.error(
-        '[medicationRepository] createMedicationHistory exception:',
-        e,
-      )
-      return false
-    }
+    return write('createMedicationHistory', () =>
+      apiClient.POST('/api/medication-histories', { body }),
+    )
   },
 
   async deleteMedicationHistory(apiClient: ClientType, id: number) {
-    const result = await apiClient.DELETE('/api/medication-histories/{id}', {
-      params: { path: { id } },
-    })
-    if (result.error) {
-      console.error(
-        '[medicationRepository] deleteMedicationHistory error:',
-        result.error,
-      )
-      return false
-    }
-    return true
+    return write('deleteMedicationHistory', () =>
+      apiClient.DELETE('/api/medication-histories/{id}', {
+        params: { path: { id } },
+      }),
+    )
   },
 
   async getMedicationHistory(apiClient: ClientType, id: number) {

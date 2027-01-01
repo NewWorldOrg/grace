@@ -46,9 +46,10 @@ export default function MedicationHistoryDetailPage({
 
   const handleDelete = async () => {
     setDeleting(true)
-    const success = await medicationRepository
-      .deleteMedicationHistory(apiClient, history.id)
-      .catch(() => false)
+    const success = await medicationRepository.deleteMedicationHistory(
+      apiClient,
+      history.id,
+    )
     setDeleting(false)
     if (!success) {
       toast.error('服薬履歴を削除できませんでした', {
