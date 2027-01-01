@@ -2,6 +2,7 @@ import type { Metadata } from 'next'
 import { headers } from 'next/headers'
 import './globals.css'
 import { ThemeProvider } from 'components/theme/ThemeProvider'
+import { Toaster } from 'components/ui/sonner'
 import { NO_FLASH_THEME_SCRIPT } from 'components/theme/noFlashThemeScript'
 import { fontVariables } from '@/lib/fonts'
 import { COLOR_THEME } from '@/lib/color-theme'
@@ -41,6 +42,7 @@ export default async function RootLayout({
         )}
         <ThemeProvider initialPreference={initialPreference}>
           {children}
+          <Toaster />
         </ThemeProvider>
       </body>
     </html>

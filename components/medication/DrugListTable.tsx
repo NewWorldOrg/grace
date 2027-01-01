@@ -4,6 +4,7 @@ import { useRouter } from 'next/navigation'
 import { FileText, ExternalLink } from 'lucide-react'
 import { type DataTableColumnDef } from 'components/common/DataTable'
 import PaginatedTable from 'components/common/PaginatedTable'
+import TableEmpty from 'components/common/TableEmpty'
 
 interface Drug {
   id: string
@@ -73,7 +74,7 @@ export default function DrugListTable({
       columns={columns}
       items={items}
       trackBy="id"
-      emptyText="薬が登録されていません"
+      empty={<TableEmpty title="薬が登録されていません" />}
       currentPage={currentPage}
       lastPage={lastPage}
       perPage={perPage}

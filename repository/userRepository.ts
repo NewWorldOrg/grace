@@ -1,18 +1,10 @@
+import { read } from './read'
 import type { ClientType } from './types'
 
 export const userRepository = {
   async getCurrentUser(apiClient: ClientType) {
-    try {
-      const result = await apiClient.GET('/api/user')
-
-      if (!result.data) {
-        return null
-      }
-
-      return result.data.data
-    } catch {
-      return null
-    }
+    const body = await read(() => apiClient.GET('/api/user'))
+    return body?.data ?? null
   },
 
   async registerUser(apiClient: ClientType, name: string) {

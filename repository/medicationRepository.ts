@@ -1,3 +1,4 @@
+import { read } from './read'
 import type { ClientType } from './types'
 
 export const medicationRepository = {
@@ -6,17 +7,12 @@ export const medicationRepository = {
     page?: number,
     perPage?: number,
   ) {
-    try {
-      const result = await apiClient.GET('/api/medication-histories', {
+    const body = await read(() =>
+      apiClient.GET('/api/medication-histories', {
         params: { query: { page, per_page: perPage } },
-      })
-
-      if (!result.data) return null
-
-      return result.data.data
-    } catch {
-      return null
-    }
+      }),
+    )
+    return body?.data ?? null
   },
 
   async updateMedicationHistory(

@@ -1,6 +1,7 @@
 'use client'
 
 import { useState, useCallback } from 'react'
+import { toast } from 'sonner'
 import {
   Dialog,
   DialogContent,
@@ -136,6 +137,7 @@ export default function CreateMedicationHistoryModal({
     setSubmitting(false)
 
     if (allSuccess) {
+      toast.success('服薬を記録しました')
       reset()
       onCreated()
     } else {

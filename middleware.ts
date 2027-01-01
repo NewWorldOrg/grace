@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server'
 import { createServerApiClient } from 'client/serverApiClient'
+import { ServiceProblemError } from 'repository/read'
 import { userRepository } from 'repository/userRepository'
 import { THEME_COOKIE } from '@/lib/theme'
 
@@ -8,6 +9,17 @@ function redirectToLoginPage(request: NextRequest) {
   const loginUrl = new URL('/auth/login', request.url)
   loginUrl.searchParams.set('return_to', returnTo)
   return NextResponse.redirect(loginUrl)
+}
+
+async function currentUserOf(request: NextRequest) {
+  const cookie = request.headers.get('cookie') ?? ''
+  const apiClient = createServerApiClient({ cookie })
+  try {
+    return { user: await userRepository.getCurrentUser(apiClient) }
+  } catch (error) {
+    if (error instanceof ServiceProblemError) return 'service problem'
+    throw error
+  }
 }
 
 export async function middleware(request: NextRequest) {
@@ -34,9 +46,11 @@ export async function middleware(request: NextRequest) {
   if (
     request.nextUrl.pathname.match(/^\/(dashboard|settings|medication)(\/|$)/)
   ) {
-    const cookie = request.headers.get('cookie') ?? ''
-    const apiClient = createServerApiClient({ cookie })
-    const currentUser = await userRepository.getCurrentUser(apiClient)
+    const current = await currentUserOf(request)
+    if (current === 'service problem') {
+      return NextResponse.next({ request: { headers: requestHeaders } })
+    }
+    const currentUser = current.user
 
     if (!currentUser) {
       return redirectToLoginPage(request)
@@ -48,9 +62,11 @@ export async function middleware(request: NextRequest) {
   }
 
   if (request.nextUrl.pathname === '/setup') {
-    const cookie = request.headers.get('cookie') ?? ''
-    const apiClient = createServerApiClient({ cookie })
-    const currentUser = await userRepository.getCurrentUser(apiClient)
+    const current = await currentUserOf(request)
+    if (current === 'service problem') {
+      return NextResponse.next({ request: { headers: requestHeaders } })
+    }
+    const currentUser = current.user
 
     if (!currentUser) {
       return redirectToLoginPage(request)

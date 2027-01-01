@@ -3,6 +3,7 @@ import { ExternalLink } from 'lucide-react'
 import DataTable, {
   type DataTableColumnDef,
 } from '../../components/common/DataTable'
+import TableEmpty from '../../components/common/TableEmpty'
 
 interface Row {
   id: string
@@ -73,7 +74,7 @@ export const Empty: Story = {
   args: {
     columns,
     data: [],
-    emptyText: 'データがありません',
+    empty: <TableEmpty title="データがありません" />,
   },
 }
 
@@ -81,6 +82,15 @@ export const Loading: Story = {
   args: {
     columns,
     data: [],
+    loading: true,
+  },
+}
+
+export const LoadingOverRows: Story = {
+  args: {
+    columns,
+    data: rows,
+    trackBy: 'id',
     loading: true,
   },
 }
